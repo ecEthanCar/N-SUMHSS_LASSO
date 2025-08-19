@@ -1,0 +1,147 @@
+
+Unique Variables per Document:
+
+N-SUMHSS-2021-DS0001-info-codebook.pdf (9 unique variables):
+National Substance Use and Mental Health Services Survey (N-SUMHSS): 2021 Codebook   |   12
+SRVCMEDCLON: Pharmacotherapies clonidine (Q.A7)
+U_IPTOTAL: Total number of 24-hour hospital inpatients, unrolled
+U_IPBEDS: Number of hospital inpatient beds set up/staffed at facility, unrolled
+U_RCTOTAL: Total number of 24-hour residential clients, unrolled
+U_RCBEDS: Number of residential beds set up/staffed at facility, unrolled
+U_OPTOTAL: Total number of less than 24-hour clients, unrolled
+TSU21_SU: Inclusion/exclusion flag for substance use report
+TSU21_MH: Inclusion/exclusion flag for mental health report
+
+N-SUMHSS-2022-DS0001-info-codebook.pdf (65 unique variables):
+SRVCCLON: Pharmacotherapies clonidine (Q.A7)
+CNTREP: Number of Facilities Included in Counts
+NOT_UNROLLED_UNABLE_MH: Unable to unroll MH client/bed counts
+IPTOTAL_O: Total number of 24-hour hospital inpatients (Q.D10a)
+IPBEDS_O: Number of hospital inpatient beds set up/staffed at facility (Q.D10b)
+IPSEXTOTM_O: Total male clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPSEXTOTF_O: Total female clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT017_O: Total clients/patients 0-17 years at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT1864_O: Total clients/patients 18-64 years at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT65_O: Total clients/patients 65 plus years at this 24-hour hospital inpatient facility (Q.D10c)
+IPETHTOTHISP_O: Total Hispanic clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPETHTOTNONHISP_O: Total non-Hispanic clients/patients at this 24-hour hospital inpatient
+IPETHTOTUNK_O: Total unknown ethnicity clients/patients at this 24-hour hospital inpatient
+IPRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this 24-hour hospital
+IPRACETOTASIAN_O: Total Asian clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTBLK_O: Total Black clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander at this 24-hour hospital inpatient
+IPRACETOTWHIT_O: Total White clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTMR_O: Total mixed-race clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTUNK_O: Total unknown race clients/patients at this 24-hour hospital inpatient
+IPLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this 24-hour hospital inpatient
+IPLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this 24-hour
+IPLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this 24-hour hospital
+RCTOTAL_O: Total number of 24-hour residential clients (Q.D11a)
+RCBEDS_O: Number of residential beds set up/staffed at facility (Q.D11b)
+RCSEXTOTM_O: Total male clients/patients at this 24-hour residential facility (Q.D11c)
+RCSEXTOTF_O: Total female clients/patients at this 24-hour residential facility (Q.D11c)
+RCAGETOT017_O: Total clients/patients 0-17 years at this 24-hour residential facility (Q.D11c)
+RCAGETOT1864_O: Total clients/patients 18-64 years at this 24-hour residential facility (Q.D11c)
+RCAGETOT65_O: Total clients/patients 65 plus years at this 24-hour residential facility (Q.D11c)
+RCETHTOTHISP_O: Total Hispanic clients/patients at this 24-hour residential facility (Q.D11c)
+RCETHTOTNONHISP_O: Total non-Hispanic clients/patients at this 24-hour residential facility (Q.D11c)
+RCETHTOTUNK_O: Total unknown ethnicity clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this 24-hour residential
+RCRACETOTASIAN_O: Total Asian clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTBLK_O: Total Black clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander clients/patients at this 24-hour
+RCRACETOTWHIT_O: Total White clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTMR_O: Total mixed-race clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTUNK_O: Total unknown race clients/patients at this 24-hour residential facility (Q.D11c)
+RCLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this 24-hour residential
+RCLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this 24-hour
+RCLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this 24-hour residential
+OPTOTAL_O: Total number of less than 24-hour clients (Q.D12a)
+OPSEXTOTM_O: Total male clients/patients at this less than 24-hour facility (Q.D12b)
+OPSEXTOTF_O: Total female clients/patients at this less than 24-hour facility (Q.D12b)
+OPAGETOT017_O: Total clients/patients 0-17 years at this less than 24-hour facility (Q.D12b)
+OPAGETOT1864_O: Total clients/patients 18-64 years at this less than 24-hour facility (Q.D12b)
+OPAGETOT65_O: Total clients/patients 65 plus years at this less than 24-hour facility (Q.D12b)
+OPETHTOTHISP_O: Total Hispanic clients/patients at this less than 24-hour facility (Q.D12b)
+OPETHTOTNONHISP_O: Total non-Hispanic clients/patients at this less than 24-hour facility (Q.D12b)
+OPETHTOTUNK_O: Total unknown ethnicity clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this less than 24-hour
+OPRACETOTASIAN_O: Total Asian clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTBLK_O: Total Black clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander at this less than 24-hour
+OPRACETOTWHIT_O: Total White clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTMR_O: Total mixed-race clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTUNK_O: Total unknown race clients/patients at this less than 24-hour facility (Q.D12b)
+OPLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this less than 24-hour
+OPLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this less than
+OPLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this less than 24-hour
+T_CLIMH_O: Total number of mental health clients
+TSU_SU: Inclusion/exclusion flag for substance use report
+TSU_MH: Inclusion/exclusion flag for mental health report
+
+N-SUMHSS-2023-DS0001-info-codebook_v1.pdf (65 unique variables):
+MPRID: Master ID
+SRVCCLON: Pharmacotherapies clonidine (Q.A7)
+NOT_UNROLLED_UNABLE_MH: Unable to unroll MH client/bed counts
+IPTOTAL_O: Total number of 24-hour hospital inpatients (Q.D10a)
+IPBEDS_O: Number of hospital inpatient beds set up/staffed at facility (Q.D10b)
+IPSEXTOTM_O: Total male clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPSEXTOTF_O: Total female clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT017_O: Total clients/patients 0-17 years at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT1864_O: Total clients/patients 18-64 years at this 24-hour hospital inpatient facility (Q.D10c)
+IPAGETOT65_O: Total clients/patients 65 plus years at this 24-hour hospital inpatient facility (Q.D10c)
+IPETHTOTHISP_O: Total Hispanic clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPETHTOTNONHISP_O: Total non-Hispanic clients/patients at this 24-hour hospital inpatient
+IPETHTOTUNK_O: Total unknown ethnicity clients/patients at this 24-hour hospital inpatient
+IPRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this 24-hour hospital
+IPRACETOTASIAN_O: Total Asian clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTBLK_O: Total Black clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander at this 24-hour hospital inpatient
+IPRACETOTWHIT_O: Total White clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTMR_O: Total mixed-race clients/patients at this 24-hour hospital inpatient facility (Q.D10c)
+IPRACETOTUNK_O: Total unknown race clients/patients at this 24-hour hospital inpatient
+IPLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this 24-hour hospital inpatient
+IPLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this 24-hour
+IPLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this 24-hour hospital
+RCTOTAL_O: Total number of 24-hour residential clients (Q.D11a)
+RCBEDS_O: Number of residential beds set up/staffed at facility (Q.D11b)
+RCSEXTOTM_O: Total male clients/patients at this 24-hour residential facility (Q.D11c)
+RCSEXTOTF_O: Total female clients/patients at this 24-hour residential facility (Q.D11c)
+RCAGETOT017_O: Total clients/patients 0-17 years at this 24-hour residential facility (Q.D11c)
+RCAGETOT1864_O: Total clients/patients 18-64 years at this 24-hour residential facility (Q.D11c)
+RCAGETOT65_O: Total clients/patients 65 plus years at this 24-hour residential facility (Q.D11c)
+RCETHTOTHISP_O: Total Hispanic clients/patients at this 24-hour residential facility (Q.D11c)
+RCETHTOTNONHISP_O: Total non-Hispanic clients/patients at this 24-hour residential facility (Q.D11c)
+RCETHTOTUNK_O: Total unknown ethnicity clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this 24-hour residential
+RCRACETOTASIAN_O: Total Asian clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTBLK_O: Total Black clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander clients/patients at this 24-hour
+RCRACETOTWHIT_O: Total White clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTMR_O: Total mixed-race clients/patients at this 24-hour residential facility (Q.D11c)
+RCRACETOTUNK_O: Total unknown race clients/patients at this 24-hour residential facility (Q.D11c)
+RCLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this 24-hour residential
+RCLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this 24-hour
+RCLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this 24-hour residential
+OPTOTAL_O: Total number of less than 24-hour clients (Q.D12a)
+OPSEXTOTM_O: Total male clients/patients at this less than 24-hour facility (Q.D12b)
+OPSEXTOTF_O: Total female clients/patients at this less than 24-hour facility (Q.D12b)
+OPAGETOT017_O: Total clients/patients 0-17 years at this less than 24-hour facility (Q.D12b)
+OPAGETOT1864_O: Total clients/patients 18-64 years at this less than 24-hour facility (Q.D12b)
+OPAGETOT65_O: Total clients/patients 65 plus years at this less than 24-hour facility (Q.D12b)
+OPETHTOTHISP_O: Total Hispanic clients/patients at this less than 24-hour facility (Q.D12b)
+OPETHTOTNONHISP_O: Total non-Hispanic clients/patients at this less than 24-hour facility (Q.D12b)
+OPETHTOTUNK_O: Total unknown ethnicity clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTINDIAN_O: Total American Indian/Alaska Native clients/patients at this less than 24-hour
+OPRACETOTASIAN_O: Total Asian clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTBLK_O: Total Black clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTHAWPAC_O: Total Native Hawaiian/Other Pacific Islander at this less than 24-hour
+OPRACETOTWHIT_O: Total White clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTMR_O: Total mixed-race clients/patients at this less than 24-hour facility (Q.D12b)
+OPRACETOTUNK_O: Total unknown race clients/patients at this less than 24-hour facility (Q.D12b)
+OPLEGALTOTVOL_O: Total clients/patients with voluntary legal status at this less than 24-hour
+OPLEGALTOTNONFOREN_O: Total clients/patients, involuntary (non-forensic) status at this less than
+OPLEGALTOTFOREN_O: Total clients/patients, involuntary (forensic) status at this less than 24-hour
+T_CLIMH_O: Total number of mental health clients
+TSU_SU: Inclusion/exclusion flag for substance use report
+TSU_MH: Inclusion/exclusion flag for mental health report

@@ -1,0 +1,1275 @@
+---
+title: "An Analysis of Substance Use and Mental Health Treatment Facilities Across the United States (1997-2023)"
+author: "Ethan Carlson"
+date: "5/16/2025"
+output:
+  pdf_document: default
+  html_document: default
+geometry: margin=1in
+fontsize: 11pt
+---
+
+```{r setup, include=FALSE}
+# Create a parameter (set default to FALSE to hide code)
+show_code <- FALSE
+knitr::opts_chunk$set(echo = show_code)
+knitr::opts_chunk$set(message = show_code)
+knitr::opts_chunk$set(fig.height = 4)
+```
+
+## Abstract
+
+Substance use and mental health treatment facilities play a crucial role in addressing public health concerns across the United States. The National Substance Use and Mental Health Services Survey (N-SUMHSS) provides comprehensive data on the availability, distribution, and characteristics of these facilities, helping researchers and policymakers understand trends in service provision. This project analyzes facility data from 1997-2023, examining changes in service types, geographic distribution, and funding history to identify patterns that could inform policy decisions and resource allocation.
+
+## 1. Data Background
+
+The data analysis spans multiple surveys that evolved over time:
+
+-   **1997-2011:** National Survey of Substance Abuse Treatment Services (N-SSATS)
+
+-   **2012-2020:** Separate surveys for substance use (N-SSATS) and mental health (N-MHSS)
+
+-   **2021-2023:** Combined National Substance Use and Mental Health Services Survey (N-SUMHSS)
+
+These will collectively be refer to as **time periods** from now on.
+
+### 1.1 Data Collection Method
+
+Data was collected annually using multiple modes: secure web forms, mailed paper questionnaires, and telephone interviews (CATI). The surveys used a single-day reference date and were fielded over several months, capturing a broad range of treatment centers updated through national and state sources.
+
+### 1.2 Data Structure
+
+Each dataset contains over 800 columns with data from more than 30,000 facilities nationwide, featuring binary-encoded categorical variables, single-column factor variables, and numeric fields. Variable names are often not consistent across time periods and require some understanding of the survey questions themselves in order to determined them as similar enough to be comparable.
+
+### 1.3 Remarked Limitations
+
+Several common limitations are shared across the N-SUMHSS, N-MHSS, and N-SSATS surveys, which should be taken into account when interpreting results:
+
+-   **Voluntary Participation**: All surveys are voluntary. As a result, there is some level of non-response bias, with no statistical adjustment made for facilities that did not participate.
+
+-   **Point-in-Time Snapshots**: These surveys are not longitudinal. They provide a snapshot of facility services and client counts as of a specific reference date, not cumulative or annual totals.
+
+-   **Multiple Responses Allowed**: For many categorical questions (e.g., services provided, payment types accepted), facilities could select multiple options. As such, percentages may exceed 100% in summary tables.
+
+-   **Un-adjusted Minor Variations**: Small discrepancies in reported totals (e.g., client counts varying by ±10 or percentages by ±5%) were not corrected, possibly leading to slight over- or under-representation in the public-use files.
+
+-   **Survey Integration Issues**: Consolidation of surveys introduced challenges with duplicate entries and classification inconsistencies
+
+## 2. Data Extraction and Processing
+
+This project required extensive data extraction and processing due to the large number of variables and evolving survey structures across multiple years.
+
+### 2.1 Data Download
+
+The Rdata file version of each year was downloaded through the SAMHSA website and unzipped. Each year's folder contains the data file, and occasionally a cookbook (a guide to the data file), and the survey itself. Missing documentation had to be downloaded individually.
+
+### 2.2 Variable Extraction from Documentation
+
+Considering the vast number of variables (over 800 columns per data set), determining which variables to analyze was challenging. The documentation is extensive and poorly organized (approximately 900 pages per cookbook). To navigate this efficiently, I created a Python script to:
+
+1.  Read each page of a given cookbook
+
+2.  Extract the variable names and descriptions into a text file
+
+3.  Use these files to identify matching variables across data sets, as well as determining what sections of the survey a given variable represents (very useful for interpreting results)
+
+4.  Merge data sets based on common variables
+
+Upon observing the variables of choice, I narrowed my search for independent variables down the following set:
+
+-   `TREATMT_MH`: Offered substance use treatment (Q.B1). 1 = "Yes", 2 = "No"
+-   `TREATMT_SU`: Offered substance use treatment (Q.A1). 1 = "Yes", 2 = "No"
+-   `EARMARK`: Receive any federal, state, county, or local funds (Q.A16). 1 = "Yes", 2 = "No", 3 = "Don't know"
+-   `TOTADMIS_MH`: Number of mental health admissions in 12 months period (Q.D14). Numeric
+-   `TOTADMIS_SU`: Total number of admissions for substance use treatment (Q.D9). Numeric
+
+### 2.3 Data Structure and Consolidation by Time Period
+
+Each distinct survey time period was cleaned in a different manner:
+
+-   **1997-2011:** Pre-cleaned and merged into a single file (`N-SSATS-1997-2011-DS0001-data-r.rda`) with consistent columns (173,590 rows by 261 columns).
+
+```{r include=FALSE}
+library(haven)
+load("~/Desktop/STSCI 5111/FINAL PROJECT V2/2012-2020/1997-2011/N-SSATS-1997-2011-DS0001-data-r.rda")
+dim <- dim(da28544.0001)
+cat("  Dimensions:", dim[1], "rows x", dim[2], "columns")
+```
+
+-   **2012-2020**: Most disorganized period with two distinct surveys occurring concurrently (N-SSATS and N-MHSS) and no pre-merging. Due to the over-barring difficulty of handling the disorganization of this time period (as will be demonstrated in 3b) I will only be performing individual variable analysis for this time period.
+
+```{r include=FALSE}
+# Load multiple RDA files from a directory structure and assign unique names
+base_dir <- "2012-2020"
+rda_files <- list.files(path = base_dir, 
+                        pattern = "\\.(rda|rdata|RData)$", 
+                        recursive = TRUE, 
+                        full.names = TRUE,
+                        ignore.case = TRUE)
+all_data <- list()
+
+# Function to create a clean name from file path
+create_name <- function(filepath) {
+  parts <- strsplit(filepath, "/|\\\\")[[1]]
+  year <- parts[length(parts) - 1] # Year is usually the directory name
+  
+  # Extract the base filename without extension
+  filename <- tools::file_path_sans_ext(parts[length(parts)])
+  
+  # Create a clean name by combining year and filename
+  clean_name <- paste0(year, "_", gsub("-DS0001-data-r", "", filename))
+  
+  # Remove any special characters that might cause issues
+  clean_name <- gsub("[^A-Za-z0-9_]", "_", clean_name)
+  
+  return(clean_name)
+}
+
+# Load each file and store with a unique name
+for (file in rda_files) {
+  # Load the RDA file (this puts objects into the global environment)
+  temp_env <- new.env()
+  load(file, envir = temp_env)
+  
+  # Get the names of objects in the loaded environment
+  loaded_objects <- ls(temp_env)
+  
+  # Create a unique name for this dataset
+  dataset_name <- create_name(file)
+  
+  # If there's only one object in the RDA, use that
+  if (length(loaded_objects) == 1) {
+    all_data[[dataset_name]] <- get(loaded_objects[1], envir = temp_env)
+  } else {
+    # If multiple objects, store them as a nested list
+    nested_list <- list()
+    for (obj in loaded_objects) {
+      nested_list[[obj]] <- get(obj, envir = temp_env)
+    }
+    all_data[[dataset_name]] <- nested_list
+  }
+  
+  # Information about the loaded dataset
+  if (length(loaded_objects) == 1) {
+    obj_class <- class(all_data[[dataset_name]])[1]
+    if(any(c("data.frame", "tibble") %in% class(all_data[[dataset_name]]))) {
+      dims <- dim(all_data[[dataset_name]])
+      cat("  Dimensions:", dims[1], "rows x", dims[2], "columns\n")
+    }
+  } else {
+    cat("  Contains", length(loaded_objects), "objects:", paste(loaded_objects, collapse=", "), "\n")
+  }
+}
+
+# Summary of all loaded datasets
+cat("\nLoaded", length(all_data), "datasets:\n")
+print(names(all_data))
+
+# If you know a specific dataset name, you can access it like:
+# my_data <- all_data[["2012_N_MHSS"]]
+
+# Function to help find datasets by partial name
+find_dataset <- function(pattern) {
+  matching <- grep(pattern, names(all_data), ignore.case = TRUE, value = TRUE)
+  if(length(matching) == 0) {
+    cat("No datasets found matching pattern:", pattern, "\n")
+  } else {
+    cat("Found", length(matching), "matching datasets:\n")
+    for(i in seq_along(matching)) {
+      cat(i, ":", matching[i], "\n")
+    }
+  }
+  return(invisible(matching))
+}
+
+```
+
+-   **2021-2023**: Primary focus of data cleaning and merging, using the consolidated N-SUMHSS format (92,494 rows by 827 columns after merging).
+
+```{r, message=FALSE, include=FALSE}
+extract_all_summary_variables <- function() {
+  # Read all variable names from variable_summary.txt
+  var_summary_file <- readLines("~/Desktop/STSCI 5111/FINAL PROJECT/2021-23_var_descriptions/output_txts/variable_summary.txt")
+  
+  # Extract variable names (format is "VARNAME: Description")
+  var_names <- gsub(":.*$", "", var_summary_file)
+  var_names <- var_names[grepl("^[A-Z0-9_]+$", var_names)]
+  
+  # Load all datasets
+  load("~/Desktop/STSCI 5111/FINAL PROJECT/N-SUMHSS-2021-23/NSUMHSS_2021_PUF_R.rdata")
+  PUF_2021 <- PUF
+  
+  load("~/Desktop/STSCI 5111/FINAL PROJECT/N-SUMHSS-2021-23/NSUMHSS_2022_PUF.rdata")
+  PUF_2022 <- nsumhss_2022_PUF
+  
+  load("~/Desktop/STSCI 5111/FINAL PROJECT/N-SUMHSS-2021-23/NSUMHSS_2023_PUF_R.rdata")
+  PUF_2023 <- PUF
+  
+  # Identify which variables exist in each dataset
+  exists_in_2021 <- var_names %in% names(PUF_2021)
+  exists_in_2022 <- var_names %in% names(PUF_2022)
+  exists_in_2023 <- var_names %in% names(PUF_2023)
+  
+  # Create summary of variable availability
+  var_summary <- data.frame(
+    variable = var_names,
+    in_2021 = exists_in_2021,
+    in_2022 = exists_in_2022,
+    in_2023 = exists_in_2023,
+    years_present = ifelse(exists_in_2021, "2021", "") |>
+      paste0(ifelse(exists_in_2022, ifelse(exists_in_2021, ", 2022", "2022"), "")) |>
+      paste0(ifelse(exists_in_2023, ifelse(exists_in_2021 | exists_in_2022, ", 2023", "2023"), ""))
+  )
+  
+  # Export this summary for reference
+  write.csv(var_summary, "variable_summary_availability.csv", row.names = FALSE)
+  
+  # Extract the data for variables that exist in at least one dataset
+  extract_data <- function(dataset, year, var_list) {
+    vars_present <- intersect(var_list, names(dataset))
+    if (length(vars_present) == 0) return(NULL)
+    
+    data <- dataset[, vars_present, drop = FALSE]
+    data$YEAR <- year
+    return(data)
+  }
+  
+  # Extract data from each year
+  data_2021 <- extract_data(PUF_2021, 2021, var_names)
+  data_2022 <- extract_data(PUF_2022, 2022, var_names)
+  data_2023 <- extract_data(PUF_2023, 2023, var_names)
+  
+  # Combine all datasets
+  all_vars <- unique(c(
+    names(data_2021)[names(data_2021) != "YEAR"],
+    names(data_2022)[names(data_2022) != "YEAR"],
+    names(data_2023)[names(data_2023) != "YEAR"]
+  ))
+  
+  # Add missing columns to each dataset
+  add_missing_cols <- function(df, all_vars) {
+    if (is.null(df)) return(NULL)
+    for (var in all_vars) {
+      if (!var %in% names(df)) df[[var]] <- NA
+    }
+    return(df)
+  }
+  
+  data_2021 <- add_missing_cols(data_2021, all_vars)
+  data_2022 <- add_missing_cols(data_2022, all_vars)
+  data_2023 <- add_missing_cols(data_2023, all_vars)
+  
+  # Combine all datasets
+  combined_data <- rbind(data_2021, data_2022, data_2023)
+  
+  return(combined_data)
+}
+
+wide_combined_data <- extract_all_summary_variables()
+dim(wide_combined_data)
+```
+
+## 3. EDA
+
+Before diving into complex modeling, I conducted extensive exploratory data analysis to understand the quality and distribution of our variables. This was especially important given the large number of variables and the presence of missing values and outliers that could potentially distort our findings.
+
+### 3.1 State Level Coverage
+
+To help determine if state-wide analysis is feasible, the following EDA shows the count of facilities recorded over the course of time periods 1997-2011 and 2021-2023.
+
+```{r}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Count facilities by state and year
+state_year_counts <- wide_combined_data |>
+  group_by(LOCATIONSTATE, YEAR) |>
+  summarize(facility_count = n(), .groups = 'drop')
+
+ggplot(state_year_counts, aes(x = YEAR, y = facility_count, group = LOCATIONSTATE)) +
+  geom_line(alpha = 0.5) +
+  labs(title = "Facility Counts Over Time by State (2021-2023)",
+       x = "Year",
+       y = "Number of Facilities",
+       color = "State") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+# Year-to-year consistency in facility counts
+state_counts_wide <- state_year_counts |>
+  pivot_wider(names_from = YEAR, values_from = facility_count)
+
+state_counts_wide <- state_counts_wide |>
+  mutate(total_facilities = rowSums(across(-LOCATIONSTATE), na.rm = TRUE))
+
+head(state_counts_wide |> arrange(desc(total_facilities)))
+
+```
+
+```{r}
+# Count facilities by state and year
+state_year_counts <- da28544.0001 |>
+  group_by(STFIPS, YEAR) |>
+  summarize(facility_count = n(), .groups = 'drop')
+
+# Plot: Facilities over time by state (no legend)
+ggplot(state_year_counts, aes(x = YEAR, y = facility_count, group = STFIPS)) +
+  geom_line(alpha = 0.5) +
+  labs(title = "Facility Counts Over Time by State (1997 to 2011)",
+       x = "Year",
+       y = "Number of Facilities") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+state_counts_wide <- state_year_counts |>
+  pivot_wider(names_from = YEAR, values_from = facility_count)
+
+state_counts_wide <- state_counts_wide |>
+  mutate(total_facilities = rowSums(across(-STFIPS), na.rm = TRUE))
+
+head(state_counts_wide |> arrange(desc(total_facilities)))
+
+```
+
+The analysis shows that most states maintain consistent facility counts within each time period, with California and New York having the highest numbers. This confirmed that state-level analysis was viable, as response rates were sufficient across states and remained relatively stable over time within each survey period.
+
+For the 2021-2023 period, California leads with 9,598 facilities, followed by New York (5,415), Florida (4,101), Ohio (4,074), Pennsylvania (3,720), and Illinois (3,557). While there is a general downward trend in facility counts for most states over this three-year period, the relative rankings remain fairly consistent. For the 1997-2011 period, California (average of \~1,600 facilities), New York (\~1,100 facilities), and Florida (\~600 facilities) similarly lead in facility counts, showing consistency in regional representation across the entire study timeframe.
+
+### 3.2 Focus Category Longitudinal Analysis
+
+To assess the feasibility of longitudinal analysis across the entire study period (1997-2023), I analyzed the FOCUS variable, which classifies facilities by their primary treatment emphasis. This variable is particularly important for understanding shifts in treatment priorities over time. The standardization process was challenging because the FOCUS variable's coding scheme changed significantly across survey periods.
+
+For example, in 1997-2013, code 1 = Substance abuse treatment and code 2 = Mental health services. But in 2014-2020, code 1 = Mental health treatment and code 3 = Mixed services. While in 2021-2023, code 1 = Mental health treatment and code 2 = Substance abuse treatment. The data cleaning involved in this process was already proof of the complexity of analysis across all time periods. Regardless, I developed a custom function to standardize these categories across time periods:
+
+```{r fig.width=7}
+# Function to check for column existence in a dataframe
+get_column <- function(df, candidates) {
+  for (col in candidates) {
+    if (col %in% names(df)) return(col)
+  }
+  return(NULL)
+}
+
+# Function to combine FOCUS data across datasets
+combine_focus_data <- function(data_list) {
+  combined_data <- data.frame(
+    year = character(),
+    facility_id = character(),
+    state = character(),
+    focus = character(),
+    stringsAsFactors = FALSE
+  )
+  
+  for (name in names(data_list)) {
+    dataset <- data_list[[name]]
+    
+    # Process datasets (flat or nested)
+    process_dataset <- function(df, dataset_name) {
+      if (!"FOCUS" %in% names(df)) return(NULL)
+      
+      # Extract year from dataset name or YEAR column
+      if (grepl("1997.*2011", dataset_name) && "YEAR" %in% names(df)) {
+        year_values <- df$YEAR
+      } else {
+        year_match <- regexpr("\\d{4}", dataset_name)
+        if (year_match > 0) {
+          year_values <- rep(substr(dataset_name, year_match, year_match + 3), nrow(df))
+        } else {
+          year_values <- rep(NA, nrow(df))
+        }
+      }
+      
+      # Get state and ID columns
+      state_col <- get_column(df, c("STATE", "STFIPS", "STATEFP", "STNAME", 
+                                    "LST", "STATEFIPS"))
+      id_col <- get_column(df, c("CASEID", "FACILITYID", "ID", "FACILITYI", 
+                                 "UNIQUEID", "FACID"))
+      
+      temp <- data.frame(
+        year = year_values,
+        facility_id = if (!is.null(id_col)) as.character(df[[id_col]]) 
+        else paste0("ID_", 1:nrow(df)),
+        state = if (!is.null(state_col)) as.character(df[[state_col]]) else NA,
+        focus_code = as.integer(df$FOCUS),
+        stringsAsFactors = FALSE
+      )
+      
+      # Map codes to standardized labels based on year
+      for (i in 1:nrow(temp)) {
+        yr <- temp$year[i]
+        code <- temp$focus_code[i]
+        
+        if (is.na(code)) {
+          temp$focus[i] <- NA
+        } else if (as.numeric(yr) >= 2021) {
+          focus_map <- c("1" = "Mental health treatment", 
+                         "2" = "Substance abuse treatment",
+                         "3" = "Mix of mental health and substance abuse", 
+                         "4" = "General health care/Other")
+          temp$focus[i] <- focus_map[as.character(code)]
+        } else if (as.numeric(yr) >= 2014) {
+          focus_map <- c("1" = "Mental health treatment", 
+                         "3" = "Mix of mental health and substance abuse",
+                         "4" = "General health care", 
+                         "5" = "Other service focus")
+          temp$focus[i] <- focus_map[as.character(code)]
+        } else {
+          focus_map <- c("1" = "Substance abuse treatment", 
+                         "2" = "Mental health services",
+                         "3" = "Mix of mental health and substance abuse", 
+                         "4" = "General health care",
+                         "5" = "Other")
+          temp$focus[i] <- focus_map[as.character(code)]
+        }
+      }
+      
+      # Standardize focus categories
+      temp$focus_standard <- NA
+      temp$focus_standard[grepl("Mental health", temp$focus, ignore.case = TRUE) & 
+                         !grepl("Mix", temp$focus, ignore.case = TRUE)] <- "Mental Health"
+      temp$focus_standard[grepl("Substance abuse", temp$focus, ignore.case = TRUE) & 
+                         !grepl("Mix", temp$focus, ignore.case = TRUE)] <- "Substance Abuse"
+      temp$focus_standard[grepl("Mix", temp$focus, ignore.case = TRUE)] <- "Mixed MH/SA"
+      temp$focus_standard[grepl("General health|Other", 
+                                temp$focus, ignore.case = TRUE)] <- "General Health/Other"
+      
+      return(temp)
+    }
+    
+    # Handle flat and nested datasets
+    if (is.data.frame(dataset)) {
+      temp_data <- process_dataset(dataset, name)
+      if (!is.null(temp_data)) combined_data <- rbind(combined_data, temp_data)
+    } else if (is.list(dataset) && !is.data.frame(dataset)) {
+      for (obj_name in names(dataset)) {
+        obj <- dataset[[obj_name]]
+        if (is.data.frame(obj)) {
+          full_name <- paste0(name, " (", obj_name, ")")
+          temp_data <- process_dataset(obj, full_name)
+          if (!is.null(temp_data)) combined_data <- rbind(combined_data, temp_data)
+        }
+      }
+    }
+  }
+  
+  # Sort by year
+  combined_data$year <- as.numeric(combined_data$year)
+  combined_data <- combined_data[order(combined_data$year), ]
+  return(combined_data)
+}
+
+# Function to create a trend plot of FOCUS categories over time
+create_focus_trend_plot <- function(combined_data) {
+  # Count occurrences by year and category
+  focus_counts <- combined_data %>%
+    group_by(year, focus_standard) %>%
+    summarise(count = n(), .groups = 'drop') %>%
+    filter(!is.na(focus_standard))
+  
+  # Making plot
+  p <- ggplot(focus_counts, aes(x = year, y = count, color = focus_standard, group = focus_standard)) +
+    geom_line(size = 1.2) +
+    geom_point(size = 3) +
+    scale_x_continuous(breaks = seq(1997, 2023, by = 2)) +
+    labs(
+      title = "Trends in Facility Focus Categories (1997-2023)",
+      x = "Year",
+      y = "Number of Facilities",
+      color = "Focus Category"
+    ) +
+    theme_minimal() +
+    theme(
+      legend.position = "bottom",
+      axis.text.x = element_text(angle = 45, hjust = 1),
+      plot.title = element_text(hjust = 0.5, face = "bold")
+    )
+  
+  return(p)
+}
+
+library(dplyr)
+library(ggplot2)
+
+# Generate the combined dataset
+combined_focus <- combine_focus_data(all_data)
+
+# Create and display the plot
+plot <- create_focus_trend_plot(combined_focus)
+print(plot)
+```
+
+As we can see, the graph shows clear discontinuities at survey transition points (2012-2014 and 2020-2021), with dramatic category reversals rather than genuine trends. Most notably, mental health facilities apparently increase from \~1,000 to 8,000 around 2012-2014, while substance abuse facilities decrease proportionally, a statistical artifact of changing coding schemes rather than an actual shift in treatment landscape. These findings confirm that while analyses within each time period are valid, comparisons across all time periods would lead to incorrect conclusions. Subsequent analyses will therefore either operate within consistent survey periods or utilize only variables that maintain consistent definitions throughout.
+
+### 3.3 Distribution Analysis and Outlier Handling For Numeric Variables
+
+I examined the distribution of admission counts to identify outliers and determine appropriate transformations for modeling.
+
+```{r fig.height=3}
+# Visualizing distributions of admission counts
+par(mfrow = c(1,2))
+hist(wide_combined_data$TOTADMIS_MH, main = "TOTADMIS_MH Distribution", xlab = "TOTADMIS_MH")
+hist(wide_combined_data$TOTADMIS_SU, main = "TOTADMIS_SU Distribution", xlab = "TOTADMIS_SU")
+par(mfrow = c(1,1))
+
+# Identifying extreme outliers
+as.numeric(tail(sort(wide_combined_data$TOTADMIS_MH), 10))
+as.numeric(tail(sort(wide_combined_data$TOTADMIS_SU), 10))
+```
+
+The outliers appear implausibly high, suggesting data entry errors and/or inconsistencies that needed to be filtered before analysis. Log transformation of both variables and filering outliers (values \> 80,000 for TOTADMIS_SU and \> 12000 for TOTADMIS_MH) produced more normal distributions suitable for statistical modeling.
+
+```{r fig.height=3}
+# Filtering outliers and examining log-transformed distributions
+wide_combined_data_filt_s <- wide_combined_data[wide_combined_data$TOTADMIS_SU < 81000,]
+wide_combined_data_filt_s <- wide_combined_data_filt_s[wide_combined_data_filt_s$LOCATIONSTATE != "ZZ",]
+
+wide_combined_data_filt_m <- wide_combined_data[wide_combined_data$TOTADMIS_MH < 12000,]
+wide_combined_data_filt_m <- wide_combined_data_filt_m[wide_combined_data_filt_m$LOCATIONSTATE != "ZZ",]
+
+par(mfrow = c(1,2))
+hist(log(wide_combined_data_filt_m$TOTADMIS_MH), main = "log(TOTADMIS_MH) Dist.", 
+     xlab = "log(TOTADMIS_MH)")
+hist(log(wide_combined_data_filt_s$TOTADMIS_SU), main = "log(TOTADMIS_SU) Dist.", 
+     xlab = "log(TOTADMIS_SU)")
+par(mfrow = c(1,1))
+```
+
+### 3.4 Outcome Variable Assessment For Factor Variables
+
+Before implementing LASSO regression, I also assessed potential categorical outcome variables for class balance and data quality, as the LASSO model selects variables best with reasonably balanced outcome classes.
+
+```{r}
+# Checking for class imbalance in categorical outcome variables
+table(wide_combined_data$TREATMT_MH, useNA = "ifany")
+table(wide_combined_data$TREATMT_SU, useNA = "ifany")
+table(wide_combined_data$EARMARK, useNA = "ifany")
+```
+
+From this analysis, I determined that:
+
+-   TREATMT_MH (mental health treatment) is sufficiently balanced (40% vs. 60% excluding NAs), making it suitable as a primary classification outcome. This balance helps ensure the LASSO doesn't artificially favor the majority class during variable selection.
+
+-   TREATMT_SU (substance use treatment) shows extreme imbalance (3% vs. 97%) which would likely lead to biased variable selection in LASSO models. In highly imbalanced scenarios, LASSO tends to select variables that simply predict the majority class, rather than identifying genuinely informative predictors.
+
+-   EARMARK (receiving government funding): For EARMARK, discovering the "Don't know" responses (code 3) informed my decision to recode these as NA before using this variable as an outcome in LASSO models. Without this recoding, LASSO would treat "Don't know" as a separate class rather than missing data. Otherwise, options 1 and 2 are well balanced (52% vs. 48%).
+
+Understanding the substantial proportion of missing values for each outcome variable (especially TREATMT_MH with 66% missing) influence my derision to implementation of the chunked LASSO approach, which processes variables in manageable groups while handling missing data appropriately.
+
+## 4. Temporal Analysis
+
+To assess changes in mental health and substance use treatment service availability over time, I calculated annual percentages of facilities offering each type of treatment. This analysis spanned multiple years and data sources, with special attention given to differences across U.S. states.
+
+For each year, I computed the percentage of facilities in each state that reported offering mental health or substance use treatment and the national average trend line across all states, weighted by the number of facilities per state. To account for potential data artifacts, states that reported 100% availability of substance use services in more than 3 years were removed. These likely indicate systematic overreporting or misclassification.
+
+### 4.1 1997-2011
+
+```{r message=FALSE}
+library(ggplot2)
+library(dplyr)
+
+# Calculate service availability percentages by state and year
+service_availability_1997 <- da28544.0001 |>
+  group_by(STFIPS, YEAR) |>
+  summarize(
+    total_facilities = n(),
+    pct_mental_health = mean(SRVC90 == "(1) Yes", na.rm = TRUE) * 100,
+    pct_substance_use = mean(TREATMT == "(1) Yes", na.rm = TRUE) * 100,
+    .groups = 'drop'
+  ) |>
+  filter(STFIPS != "ZZ")
+
+# Identify and remove states with 100% substance use > 3 times
+suspect_states <- service_availability_1997 |>
+  filter(pct_substance_use == 100) |>
+  count(STFIPS) |>
+  filter(n > 3) |>
+  pull(STFIPS)
+
+# Remove those states
+service_availability_1997 <- service_availability_1997 |>
+  filter(!STFIPS %in% suspect_states)
+
+# Calculate national average by year
+national_trend <- service_availability_1997 |>
+  group_by(YEAR) |>
+  summarize(
+    avg_pct_mental_health = mean(pct_mental_health, na.rm = TRUE),
+    avg_pct_substance_use = mean(pct_substance_use, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+filtered_trend <- national_trend |> filter(YEAR >= 2006 & YEAR <= 2011)
+
+# Plot
+ggplot() +
+  geom_line(
+    data = service_availability_1997,
+    aes(x = YEAR, y = pct_mental_health, group = STFIPS),
+    color = "gray80", size = 0.5, alpha = 0.6
+  ) +
+  geom_line(
+    data = filtered_trend,
+    aes(x = YEAR, y = avg_pct_mental_health),
+    color = "blue", size = 1.5
+  ) +
+  geom_point(
+    data = filtered_trend,
+    aes(x = YEAR, y = avg_pct_mental_health),
+    color = "blue", size = 2
+  ) +
+  scale_x_continuous(
+    breaks = seq(2006, 2011, by = 2),
+    limits = c(2006, 2011)
+  ) +
+  theme_minimal() +
+  labs(
+    title = "National Trend in Mental Health Treatment Availability (2006–2011)",
+    y = "% of Facilities Offering Mental Health Treatment",
+    x = "Year"
+  )
+
+```
+
+```{r, message=FALSE}
+library(ggplot2)
+library(dplyr)
+
+# Calculate service availability percentages by state and year
+service_availability_1997 <- da28544.0001 |>
+  group_by(STFIPS, YEAR) |>
+  summarize(
+    total_facilities = n(),
+    pct_mental_health = mean(SRVC90 == "(1) Yes", na.rm = TRUE) * 100,
+    pct_substance_use = mean(TREATMT == "(1) Yes", na.rm = TRUE) * 100,
+    .groups = 'drop'
+  ) |>
+  filter(STFIPS != "ZZ")
+
+# Identify and remove states with 100% substance use > 3 times
+suspect_states <- service_availability_1997 |>
+  filter(pct_substance_use == 100) |>
+  count(STFIPS) |>
+  filter(n > 3) |>
+  pull(STFIPS)
+
+# Remove those states
+service_availability_1997 <- service_availability_1997 |>
+  filter(!STFIPS %in% suspect_states)
+
+# Calculate national average by year
+national_trend <- service_availability_1997 |>
+  group_by(YEAR) |>
+  summarize(
+    avg_pct_mental_health = mean(pct_mental_health, na.rm = TRUE),
+    avg_pct_substance_use = mean(pct_substance_use, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+# Plot
+ggplot() +
+  geom_line(
+    data = service_availability_1997,
+    aes(x = YEAR, y = pct_substance_use, group = STFIPS),
+    color = "gray80", size = 0.5, alpha = 0.6
+  ) +
+  geom_line(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_substance_use),
+    color = "darkgreen", size = 1.5
+  ) +
+  geom_point(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_substance_use),
+    color = "darkgreen", size = 2
+  ) +
+  scale_x_continuous(
+    breaks = seq(1997, 2011, by = 2),
+    limits = c(1997, 2011)
+  ) +
+  theme_minimal() +
+  labs(
+    title = "National Trend in Substance Use Treatment Availability (1997–2011)",
+    y = "% of Facilities Offering Mental Health Treatment",
+    x = "Year"
+  )
+
+```
+
+For the 1997-2011 period, the national trend in mental health treatment availability showed a steady increase from approximately 60% in 2006 to nearly 70% by 2011. Individual states showed considerable variation, with some maintaining consistently high rates (80-90%) while others showed more modest availability (40-60%).
+
+### 4.2 2012-2020
+
+I examined trends in mental health services availability during the 2012-2020 period using the MHINTAKE variable from the N-MHSS surveys. While I also attempted to analyze substance use treatment availability (TREATMT variable), the results showed extreme inconsistencies likely due to methodological changes and recording issues across surveys, making those trends unreliable for analysis. Note that the N-MHSS surveys data was conducted for 2013.
+
+```{r}
+# Function to analyze mental health service availability for 2012–2020
+analyze_mental_health_2012_2020 <- function(data_list) {
+
+  combined_data <- data.frame(
+    year = numeric(),
+    facility_id = character(),
+    state = character(),
+    offers_mh_services = logical(),
+    stringsAsFactors = FALSE
+  )
+  
+  period_datasets <- grep("201[2-9]|2020.*(MHSS|mhss|nmhss)", names(data_list), 
+                          value = TRUE, ignore.case = TRUE)
+
+  for (name in period_datasets) {
+    dataset <- data_list[[name]]
+    
+    process_dataset <- function(df, dataset_name) {
+      year_match <- regexpr("\\d{4}", dataset_name)
+      if (year_match <= 0) return(NULL)
+      year_value <- as.numeric(substr(dataset_name, year_match, year_match + 3))
+      
+      if (!"MHINTAKE" %in% names(df)) return(NULL)
+      
+      # Enhanced state column detection
+      state_col <- get_column(df, c("STATE", "STFIPS", "STATEFP", 
+                                    "LOCATIONSTATE", "STNAME", "LST", 
+                                    "STATEFIPS"))
+      
+      if (is.null(state_col)) {
+        state_candidates <- names(df)[grepl("(STATE|STFIP|LOCATION|ST[A-Z]|STID)", 
+                                            names(df), ignore.case = TRUE)]
+        
+        for (col in state_candidates) {
+          n_unique <- length(unique(df[[col]]))
+          if (n_unique >= 40 && n_unique <= 60) {
+            state_col <- col
+            break
+          }
+        }
+
+        if (is.null(state_col)) {
+          if (year_value == 2014) {
+            for (col in names(df)) {
+              sample_vals <- head(df[[col]], 10)
+              sample_str <- paste(sample_vals, collapse = ", ")
+              if (grepl("AL|AK|AZ|AR|CA", sample_str)) {
+                state_col <- col
+                break
+              }
+            }
+          } else if (year_value == 2017) {
+            state_abbrs <- c("AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", 
+                             "FL", "GA")
+            for (col in names(df)) {
+              if (is.character(df[[col]]) || is.factor(df[[col]])) {
+                matches <- sum(toupper(as.character(df[[col]])) %in% state_abbrs)
+                if (matches > 0) {
+                  state_col <- col
+                  break
+                }
+              }
+            }
+          }
+        }
+      }
+      
+      temp <- data.frame(
+        year = year_value,
+        facility_id = 1:nrow(df),
+        state = as.character(df[[state_col]])
+      )
+      
+      if (is.factor(df$MHINTAKE)) {
+        temp$offers_mh_services <- df$MHINTAKE %in% c("(1) Yes", "Yes")
+      } else if (is.numeric(df$MHINTAKE) || is.integer(df$MHINTAKE)) {
+        temp$offers_mh_services <- df$MHINTAKE == 1
+      } else {
+        temp$offers_mh_services <- as.logical(df$MHINTAKE)
+      }
+      return(temp)
+    }
+    
+    if (is.data.frame(dataset)) {
+      temp_data <- process_dataset(dataset, name)
+      if (!is.null(temp_data)) combined_data <- rbind(combined_data, temp_data)
+    } else if (is.list(dataset) && !is.data.frame(dataset)) {
+      for (obj_name in names(dataset)) {
+        obj <- dataset[[obj_name]]
+        if (is.data.frame(obj)) {
+          full_name <- paste0(name, " (", obj_name, ")")
+          temp_data <- process_dataset(obj, full_name)
+          if (!is.null(temp_data)) combined_data <- rbind(combined_data, 
+                                                          temp_data)
+        }
+      }
+    }
+  }
+  
+  combined_data <- combined_data[order(combined_data$year), ]
+  return(combined_data)
+}
+
+# Visualization function
+create_mental_health_trend_plot <- function(combined_data) {
+  library(dplyr)
+  library(ggplot2)
+  
+  # Standardize state identifiers
+  combined_data <- combined_data %>%
+    mutate(
+      state_std = case_when(
+        nchar(state) == 2 ~ state,
+        nchar(state) > 2 ~ substr(state, 1, 2),
+        TRUE ~ state
+      )
+    )
+  
+  # Calculate annual percentages by standardized state
+  state_year_summary <- combined_data %>%
+    filter(!is.na(state_std)) %>%
+    group_by(year, state_std) %>%
+    summarize(
+      total_facilities = n(),
+      pct_offering = mean(offers_mh_services, na.rm = TRUE) * 100,
+      .groups = 'drop'
+    )
+
+  # Identify and remove suspicious states (100% more than 3 times)
+  states_with_suspect_data <- state_year_summary %>%
+    filter(pct_offering == 100) %>%
+    count(state_std) %>%
+    filter(n > 3) %>%
+    pull(state_std)
+  
+  # Remove them from state-year summary
+  state_year_summary <- state_year_summary %>%
+    filter(!state_std %in% states_with_suspect_data)
+
+  # National trend
+  national_trend <- state_year_summary %>%
+    group_by(year) %>%
+    summarize(
+      avg_pct_offering = mean(pct_offering, na.rm = TRUE),
+      facilities_count = sum(total_facilities),
+      .groups = 'drop'
+    )
+  
+  # Make plot
+  p <- ggplot() +
+    geom_line(
+      data = state_year_summary,
+      aes(x = year, y = pct_offering, group = state_std),
+      color = "gray70", size = 0.3, alpha = 0.7
+    ) +
+    geom_line(
+      data = national_trend,
+      aes(x = year, y = avg_pct_offering),
+      color = "blue", size = 1.5
+    ) +
+    geom_point(
+      data = national_trend,
+      aes(x = year, y = avg_pct_offering),
+      color = "blue", size = 3
+    ) +
+    labs(
+      title = "Trends in Mental Health Services Availability (2012-2020)",
+      subtitle = "Based on MHINTAKE variable from mental health facility surveys",
+      x = "Year",
+      y = "% of Facilities Offering Mental Health Services"
+    ) +
+    scale_x_continuous(breaks = seq(2012, 2020, by = 1)) +
+    scale_y_continuous(limits = c(65, 100)) +
+    theme_minimal()
+  
+  return(p)
+}
+
+# Start the cleaned-up analysis and plot
+mh_data <- analyze_mental_health_2012_2020(all_data)
+mh_plot <- create_mental_health_trend_plot(mh_data)
+print(mh_plot)
+
+```
+
+As we can see, the mental health services data shows a more consistent and interpretable pattern, with availability steadily increasing from approximately 84% in 2012 to 92% by 2020. This gradual upward trend suggests a real expansion in mental health service provision during this period, rather than artifacts from data collection methods.
+
+Of course one should keep in mind that these come from surveys whose respondents are more likely to respond to the survey specialized in mental health treatment, but we can certainly see that there is a steady rise across this time period. This analysis further reinforces the challenges of cross-time period analysis with these survey data, and demonstrates why careful variable selection and focused time periods are necessary for meaningful interpretation.
+
+### 4.3 2021-2023
+
+```{r message=FALSE}
+library(ggplot2)
+library(dplyr)
+
+# Calculate service availability percentages by state and year
+service_availability <- wide_combined_data |>
+  group_by(LOCATIONSTATE, YEAR) |>
+  summarize(
+    total_facilities = n(),
+    pct_mental_health = mean(TREATMT_MH == 1, na.rm = TRUE) * 100,
+    pct_substance_use = mean(TREATMT_SU == 1, na.rm = TRUE) * 100,
+    .groups = 'drop'
+  ) |>
+  filter(LOCATIONSTATE != "ZZ")
+
+# Identify and remove states with pct_substance_use >= 100 more than 3 times
+suspect_states <- service_availability |>
+  filter(pct_substance_use == 100) |>
+  count(LOCATIONSTATE) |>
+  filter(n >= 3) |>
+  pull(LOCATIONSTATE)
+
+# Filter out suspect states
+service_availability <- service_availability |>
+  filter(!LOCATIONSTATE %in% suspect_states)
+
+# Calculate national average by year
+national_trend <- service_availability |>
+  group_by(YEAR) |>
+  summarize(
+    avg_pct_mental_health = mean(pct_mental_health, na.rm = TRUE),
+    avg_pct_substance_use = mean(pct_substance_use, na.rm = TRUE),
+    .groups = 'drop'
+  )
+
+# Create plot
+ggplot() +
+  geom_line(
+    data = service_availability,
+    aes(x = YEAR, y = pct_mental_health, group = LOCATIONSTATE),
+    color = "gray80", size = 0.5, alpha = 0.7
+  ) +
+  geom_line(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_mental_health),
+    color = "blue", size = 1.5
+  ) +
+  geom_point(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_mental_health),
+    color = "blue", size = 2
+  ) +
+  scale_x_continuous(breaks = seq(2021, 2023)) +
+  theme_minimal() +
+  labs(
+    title = "National Trend in Mental Health Treatment Availability (2021–2023)",
+    y = "% of Facilities Offering Mental Health Treatment",
+    x = "Year"
+  )
+```
+
+```{r}
+ggplot() +
+  geom_line(
+    data = service_availability,
+    aes(x = YEAR, y = pct_substance_use, group = LOCATIONSTATE),
+    color = "gray80", size = 0.5, alpha = 0.7
+  ) +
+  geom_line(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_substance_use),
+    color = "darkgreen", size = 1.5
+  ) +
+  geom_point(
+    data = national_trend,
+    aes(x = YEAR, y = avg_pct_substance_use),
+    color = "darkgreen", size = 2
+  ) +
+  scale_x_continuous(breaks = seq(2021, 2023)) +
+  theme_minimal() +
+  labs(
+    title = "National Trend in Substance Use Treatment Availability (2021–2023)",
+    y = "% of Facilities Offering Substance Use Treatment",
+    x = "Year"
+  )
+```
+
+For the most recent period (2021-2023), the consolidated N-SUMHSS data shows a slight but steady increase in the national percentage of facilities offering mental health treatment, rising from about 58% in 2021 to 65% by 2023. As well as a more pronounced increase in substance use treatment availability, from approximately 94.5% in 2021 to 98.5% by 2023, potentially reflecting increased demand and expanded service capacity in response to the ongoing opioid crisis and pandemic-related substance use challenges.
+
+### 4.4 Analysis of Temporal Results
+
+The temporal analysis reveals several important patterns:
+
+1.  Across all three time periods, there is a consistent trend toward increased availability of mental health services, though the absolute percentages differ between periods due to methodological changes.
+
+2.  Substance use treatment shows consistently high availability (\>90%) throughout most of the study period, with slight increases in the most recent years.
+
+3.  Individual states show considerable variation in both mental health and substance use service availability, reflecting differences in funding priorities, regulatory environments, and population needs.
+
+4.  The 2021-2023 data suggests acceleration in service availability for both mental health and substance use treatment following the COVID-19 pandemic, potentially indicating policy responses to increased demand for behavioral health services.
+
+## 5. LASSO Experiment
+
+To identify the most influential variables affecting key outcomes in mental health and substance use treatment facilities, I implemented LASSO regression for variable selection. Given the large number of variables (over 800), this approach offers a systematic way to identify the most predictive factors while avoiding overfitting. The LASSO method also handles the challenges of multicollinearity that would be problematic in traditional regression approaches.
+
+### 5.1 LASSO Implementation for Variable Selection
+
+To handle the large number of variables efficiently, I developed a chunked LASSO selection function that processes variables in manageable groups:
+
+1.  Processes variables in manageable chunks to avoid memory limitations
+2.  Removes variables with excessive missing values (\>70%)
+3.  Uses cross-validation to determine optimal lambda value
+4.  Returns variables with non-zero coefficients, ranked by importance
+5.  Supports both logistic (binary) and linear (continuous) outcomes
+6.  Handles errors gracefully by skipping problematic chunks
+
+I then used this function in the 2021–2023 time period, as this window reflects the most recent and most organized data available, capturing important shifts in service delivery following the COVID-19 pandemic, including expanded telehealth, evolving funding patterns, and increased demand for behavioral health services.
+
+```{r}
+library(glmnet)
+library(caret)
+
+chunked_lasso_selection <- function(data, outcome_var, chunk_size = 100, 
+                                    family = "binomial") {
+  # Remove rows with missing outcome variable
+  data <- data[!is.na(data[[outcome_var]]), ]
+  
+  # Get all potential predictor names
+  exclude_vars <- c(outcome_var, "YEAR", "MPRID", "LOCATIONSTATE")
+  all_predictors <- setdiff(names(data), exclude_vars)
+  
+  # Remove variables with too many NAs
+  na_counts <- sapply(data[, all_predictors], function(x) sum(is.na(x)))
+  usable_predictors <- all_predictors[na_counts < nrow(data) * 0.7]
+  
+  # Split predictors into chunks
+  n_chunks <- ceiling(length(usable_predictors) / chunk_size)
+  chunks <- split(usable_predictors, 
+                  ceiling(seq_along(usable_predictors) / chunk_size))
+  
+  all_important_vars <- list()
+  
+  for (i in seq_along(chunks)) {
+    chunk_vars <- chunks[[i]]
+    cat("Processing chunk", i, "of", length(chunks), "with", 
+        length(chunk_vars), "variables\n")
+    
+    # Subset data with complete cases for this chunk
+    chunk_data <- data[complete.cases(data[, c(outcome_var, chunk_vars)]), 
+                       c(outcome_var, chunk_vars)]
+    
+    if (nrow(chunk_data) < 20) {
+      cat("  Skipping chunk due to insufficient complete cases\n")
+      next
+    }
+    
+    # Outcome variable
+    y <- chunk_data[[outcome_var]]
+    
+    # Skip if only one class in outcome
+    if (length(unique(y)) < 2) {
+      cat("  Skipping chunk due to outcome having only one class\n")
+      next
+    }
+    
+    # Create model matrix
+    x <- model.matrix(~ . -1, data = chunk_data[, -1, drop = FALSE])
+    
+    # Skip if predictor matrix is empty
+    if (ncol(x) == 0) {
+      cat("  Skipping chunk due to empty predictor matrix\n")
+      next
+    }
+    
+    # Fit LASSO with cross-validation
+    cv_fit <- tryCatch({
+      cv.glmnet(x, y, alpha = 1, family = family, nfolds = 5)
+    }, error = function(e) {
+      cat("  Skipping chunk due to glmnet error:", e$message, "\n")
+      return(NULL)
+    })
+    
+    if (is.null(cv_fit)) next
+    
+    lambda_opt <- cv_fit$lambda.min
+    coefs <- coef(cv_fit, s = lambda_opt)
+    
+    important_idx <- which(coefs != 0)[-1] # Exclude the intercept
+    
+    if (length(important_idx) > 0) {
+      important_vars <- data.frame(
+        variable = colnames(x)[important_idx],
+        coefficient = coefs[important_idx + 1], # +1 to skip intercept
+        chunk = i,
+        stringsAsFactors = FALSE
+      )
+      all_important_vars[[i]] <- important_vars
+    }
+  }
+  
+  # Combine all important variables
+  if (length(all_important_vars) == 0) {
+    cat("No important variables selected in any chunk.\n")
+    return(NULL)
+  }
+  
+  combined_vars <- do.call(rbind, all_important_vars)
+  combined_vars <- combined_vars[order(abs(combined_vars$coefficient), 
+                                       decreasing = TRUE), ]
+  
+  return(combined_vars)
+}
+
+```
+
+### 5.2 LASSO Results for Mental Health Treatment Offering (TREATMT_MH)
+
+First, I applied LASSO to identify predictors of mental health treatment provision:
+
+```{r include=FALSE}
+set.seed(123)
+mh_important_vars <- chunked_lasso_selection(wide_combined_data, "TREATMT_MH", 
+                                             chunk_size = 50)
+```
+
+```{r}
+head(mh_important_vars, 10)
+```
+
+-   **DIRSFS** (sliding fee scale included in online locator, coefficient 2.69): Facilities offering flexible payment options are much more likely to provide mental health services
+
+-   **ASSTLIVNURSHC** (assisted living or nursing home care, coefficient 2.06): Strong association between residential care facilities and mental health treatment
+
+-   **ARIPI_NO** (not using aripiprazole at facility, coefficient 2.01): Suggests relationship between medication approaches and service provision
+
+-   **CTYPE3** (regular outpatient treatment, coefficient 1.91): Outpatient facilities show strong tendency to offer mental health services
+
+-   **FUNDCSBG** (accepts community service block grants, coefficient 1.68): Government funding appears to support expanded mental health service provision
+
+-   **JCAHO_SU** (JCAHO accreditation for substance use, coefficient 1.64): Accredited facilities more likely to provide both types of services
+
+### 5.3 LASSO Results for Government Funding (EARMARK)
+
+Next, I examined factors associated with facilities receiving government funding. The top predictive variables were:
+
+```{r include=FALSE}
+set.seed(123)
+
+temp_wide_combined_data <- wide_combined_data
+temp_wide_combined_data$EARMARK <- ifelse(temp_wide_combined_data$EARMARK == 3, NA, temp_wide_combined_data$EARMARK)
+temp_wide_combined_data$EARMARK <- ifelse(temp_wide_combined_data$EARMARK == 1, 1, 0)
+
+earmark_important_vars <- chunked_lasso_selection(temp_wide_combined_data, "EARMARK", chunk_size = 50)
+```
+
+```{r}
+head(earmark_important_vars, 10)
+```
+
+-   **REVCHK5_SU** (accepts Medicaid payments, coefficient 1.90): Facilities accepting government insurance more likely to receive direct funding
+
+-   **REVCHK3** (free treatment to all clients, coefficient 1.75): Strong association between serving uninsured populations and government support
+
+-   **REVCHK4_SU** (accepts SAMHSA funding/block grants, coefficient 1.57): Indicates facilities often receive multiple types of government funding streams
+
+-   **SRVC75** (ancillary residential beds for children, coefficient 1.47): Specialized services for vulnerable populations attract more government support
+
+-   **SRVC6** (education and counseling - individual, coefficient 1.15): Individual counseling services associated with increased government funding
+
+-   **SRVC50** (continuing care, coefficient 0.86): Ongoing care programs receive more government support
+
+### 5.4 LASSO Results for Admission Counts (TOTADMIS_MH, TOTADMIS_SU)
+
+Finally, I applied LASSO with a Gaussian family to predict the number of admissions, with the outcome variables being the log-transformed total admissions for mental health (TOTADMIS_MH) and substance use (TOTADMIS_SU).
+
+```{r include=FALSE}
+# For substance use admissions
+wide_combined_data_filtered_SU <- wide_combined_data[wide_combined_data$TOTADMIS_SU < 81000, ]
+wide_combined_data_filtered_SU$TOTADMIS_SU <- log(wide_combined_data_filtered_SU$TOTADMIS_SU)
+wide_combined_data_filtered_SU$TOTADMIS_SU[!is.finite(wide_combined_data_filtered_SU$TOTADMIS_SU)] <- NA
+
+set.seed(123)
+admis_su_important_vars <- chunked_lasso_selection(wide_combined_data_filtered_SU, "TOTADMIS_SU", 
+                                                   chunk_size = 50, family = "gaussian")
+# For mental health admissions
+wide_combined_data_filtered_MH <- wide_combined_data[wide_combined_data$TOTADMIS_MH < 12000, ]
+wide_combined_data_filtered_MH$TOTADMIS_MH <- log(wide_combined_data_filtered_MH$TOTADMIS_MH)
+wide_combined_data_filtered_MH$TOTADMIS_MH[!is.finite(wide_combined_data_filtered_MH$TOTADMIS_MH)] <- NA
+set.seed(123)
+admis_mh_important_vars <- chunked_lasso_selection(wide_combined_data_filtered_MH, 
+                                                   "TOTADMIS_MH",
+                                                   chunk_size = 50, 
+                                                   family = "gaussian")
+```
+
+```{r}
+head(admis_su_important_vars, 10)
+head(admis_mh_important_vars, 10)
+```
+
+**Top Predictors of Substance Use Admission Counts:**
+
+-   **TYPE1** (Offers any outpatient substance use care, coefficient 0.78): Facilities providing outpatient substance use care had the strongest positive association with higher admission totals. This makes intuitive sense, as outpatient programs can handle higher throughput and often serve as the most accessible form of care.
+
+-   **TYPE4** (Offers hospital inpatient substance use care, coefficient 0.77): Hospital-based inpatient treatment settings also showed a strong association with high admissions, reflecting their role in handling more acute or severe cases that require 24-hour care and potentially longer stays.
+
+-   **TYPE7** (Offers non-hospital residential substance use care, coefficient 0.73): Residential treatment outside hospital settings was another strong positive predictor, suggesting that facilities with longer-term recovery programs also tend to serve more individuals overall.
+
+-   **TREATMT_SU** (Offers substance use treatment, coefficient 0.69): Unsurprisingly, the presence of any substance use treatment services was a key driver of admissions, reinforcing that service availability directly correlates with client volume.
+
+-   **REVCHK3** (Performs case review with supervisor, coefficient 0.50): This variable, related to administrative oversight and clinical supervision, may be indicative of better-managed or larger-scale operations, which in turn could support greater treatment capacity.
+
+-   **SRVC5** (Offers diagnostic assessment services, coefficient 0.46): Facilities offering formal diagnostic assessments had higher admission totals, consistent with their role in intake and care planning processes. These services may also reflect more comprehensive or better-resourced treatment centers.
+
+**Top Predictors of Mental Health Admission Counts:**
+
+-   **MHNOSVCS** (Facility provides none of the listed mental health services, coefficient 1.12): This variable unexpectedly had the strongest positive coefficient. It likely reflects misclassified facilities that do, in fact, provide services but were marked incorrectly in the dataset. These inconsistencies can skew model results and emphasize the importance of cautious data interpretation.
+
+-   **LOC15_SU** (Solo practice, coefficient -1.06): Facilities identified as solo practices had significantly lower admission totals. This is consistent with scale limitations, as such providers typically serve fewer clients due to capacity and scope constraints.
+
+-   **ADULT** (Accepts adults aged 26–64, coefficient 0.93): Facilities accepting adult clients were more likely to report higher admissions. Adults comprise the largest segment of mental health service users, making this a logical and strong predictor of facility volume.
+
+-   **MHTXNONSA** (Offers treatment to non-substance use clients, coefficient 0.84): Facilities specializing in primary mental health treatment (rather than co-occurring disorders) were associated with higher admissions, suggesting a distinct and significant demand for standalone mental health care.
+
+-   **YOUNGADULTS** (Serves young adults, coefficient 0.82): Young adult services also predicted higher admissions. This may reflect targeted interventions for this age group, which is increasingly recognized as a high-risk population for emerging mental health conditions.
+
+-   **SETTINGIP** (Inpatient setting, coefficient 0.80): Facilities offering inpatient care showed higher admission totals, consistent with larger operational capacity and broader service offerings typical of institutional or hospital-based programs.
+
+## 6. Discussion and Implications
+
+### 6.1 Access to Care and Payment Flexibility
+
+The strong positive association between sliding fee scales and mental health service provision suggests that flexible payment options play a crucial role in expanding access to mental health treatment. Policy measures that incentivize or require facilities to offer sliding scale payments may effectively increase service availability, particularly for underserved populations.
+
+### 6.2 Role of Government Funding
+
+Government funding appears to be a critical factor supporting both mental health and substance use treatment services. Facilities receiving public funds are more likely to serve vulnerable populations, offer specialized services (particularly for children and youth), and provide evidence-based treatments like cognitive-behavioral therapy. This underscores the importance of sustained public investment in behavioral health infrastructure.
+
+### 6.3 Service Setting and Admission Patterns
+
+The analysis reveals clear distinctions in admission patterns based on treatment settings. Outpatient services are associated with higher overall admission volumes for substance use disorders, while inpatient settings predict higher mental health admissions. This suggests the need for balanced investment across the continuum of care, with particular attention to expanding outpatient capacity for substance use treatment and preserving inpatient options for acute mental health needs.
+
+### 6.4 Integrated Care Opportunities
+
+Several predictors suggest opportunities for integration between mental health and substance use treatment systems. Facilities specializing in co-occurring disorders and those with JCAHO accreditation for substance use services are more likely to offer mental health treatment as well. This supports continued efforts to break down traditional silos between these service systems and develop more holistic approaches to behavioral health care.
+
+### 6.5 Technology and Telehealth
+
+The positive association between telemedicine for opioid treatment and higher substance use admissions highlights the emerging role of technology in expanding treatment access. Post-pandemic policies should consider making permanent the telehealth flexibilities that have enabled more individuals to engage in care, particularly in rural or underserved areas.
+
+### 6.6 Methodological Considerations
+
+Some counterintuitive findings (such as the positive association between "no mental health services" and higher mental health admissions) show the challenges of working with complex survey data and the importance of cautious interpretation. These apparent contradictions likely reflect classification inconsistencies or reporting errors rather than genuine relationships, highlighting the need for continued refinement of data collection tools and methods.
+
+## 7. Conclusion
+
+My analysis reveals important relationships between facility characteristics, funding sources, and service provision patterns. The LASSO models identified key predictors that could inform policy decisions and resource allocation strategies. Facilities that offer sliding fee scales and accept government funding appear more likely to provide mental health services, while hospital inpatient settings are associated with higher admission volumes.
+
+My temporal trends show a consistent increase in mental health service availability over the study period, with particularly notable growth following the COVID-19 pandemic. However, methodological challenges in comparing data across different survey instruments, so it is important to be cautious interpretating long-term trends.
+
+Some potential focus areas for expanding access to mental health and substance use treatment service facilities across the US include:
+
+1.  Strengthening financial support systems (including both public funding and flexible payment options)
+
+2.  Expanding specialized services for vulnerable populations, particularly children and young adults
+
+3.  Promoting integrated approaches to address co-occurring mental health and substance use disorders
+
+4.  Leveraging technology to extend the reach of evidence-based treatments
+
+Future research should focus on developing more consistent measurement approaches across survey periods, examining regional variations in more detail, and investigating the relationships between specific evidence-based practices and treatment outcomes.
+
+## References
+
+Substance Abuse and Mental Health Services Administration. (1997-2023). National Substance Use and Mental Health Services Survey (N-SUMHSS), National Survey of Substance Abuse Treatment Services (N-SSATS), and National Mental Health Services Survey (N-MHSS) [Data files]. Retrieved from <https://www.samhsa.gov/data/data-we-collect/n-sumhss-national-substance-use-and-mental-health-services-survey/datafiles?data_collection=1050>
+
+## Contributions
+
+I am the soul team member and thus did all of the work for this project.
