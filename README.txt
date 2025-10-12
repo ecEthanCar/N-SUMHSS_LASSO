@@ -1,5 +1,16 @@
 Ethan Carlson - README
 
+--Project Overview--
+
+This project analyzes national survey data on behavioral health treatment facilities to identify trends in service availability and key predictors of facility characteristics. Using over 25 years of data from SAMHSA surveys covering 30,000+ facilities nationwide, I examined changes in mental health and substance use treatment provision, geographic patterns, and the relationship between funding sources and service delivery. The analysis employs chunked LASSO regression for variable selection across 800+ facility characteristics. Primary findings include:
+
+- Facilities offering sliding fee scales are 2.7x more likely to provide mental health services (coefficient 2.69).
+- Government funding acceptance increases likelihood by 1.7x (coefficient 1.68)
+- Outpatient treatment settings are 1.9x more likely to offer mental health care (coefficient 1.91). 
+- Temporal analysis shows mental health service availability increased from 84% (2012) to 92% (2020) within consistent survey methodology, while substance use treatment remained consistently high at 95-98% throughout the study period.
+
+--Repository Contents--
+
 This folder contains all materials required to understand and replicate my analysis of substance use and mental health treatment facilities across the United States (1997-2023).
 
 Files included:
